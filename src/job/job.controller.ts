@@ -45,17 +45,30 @@ create(
   }
 
   // Update Job
-  @Patch(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() updateJobDto: UpdateJobDto,
-  ) {
-    return this.jobService.update(id, updateJobDto);
-  }
+  @UseGuards(JwtAuthGuard)
+@Patch(':id')
+update(
+  @Req() req,
+  @Param('id', ParseIntPipe) id: number,
+  @Body() updateJobDto: UpdateJobDto,
+) {
+  return this.jobService.update(
+    id,
+    req.user.id,
+    updateJobDto,
+  );
+}
 
   // Delete Job
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.jobService.remove(id);
-  }
+  @UseGuards(JwtAuthGuard)
+@Delete(':id')
+remove(
+  @Req() req,
+  @Param('id', ParseIntPipe) id: number,
+) {
+  return this.jobService.remove(
+    id,
+    req.user.id,
+  );
+}
 }

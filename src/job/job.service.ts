@@ -7,6 +7,7 @@ import { Employer } from '../employer/entities/employer.entity';
 
 import { CreateJobDto } from './dto/create-job.dto';
 import { UpdateJobDto } from './dto/update-job.dto';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class JobService {
@@ -64,16 +65,58 @@ export class JobService {
 
   // Update Job
   async update(
-    id: number,
-    updateJobDto: UpdateJobDto,
-  ): Promise<Job | null> {
-    await this.jobRepository.update(id, updateJobDto);
+  jobId: number,
+  employerId: number,
+  updateJobDto: UpdateJobDto,
+): Promise<Job> {
+  const job = await this.jobRepository.findOne({
+    where: { id: jobId },
+    relations: {
+      employer: true,
+    },
+  });
 
-    return this.findOne(id);
+  if (!job) {
+    throw new NotFoundException('Job not found');
   }
+
+  if (job.employer.id !== employerId) {
+    throw new ForbiddenException(
+      'You can only update your own jobs',
+    );
+  }
+
+  Object.assign(job, updateJobDto);
+
+  return await this.jobRepository.save(job);
+}
 
   // Delete Job
-  async remove(id: number): Promise<void> {
-    await this.jobRepository.delete(id);
+  async remove(
+  jobId: number,
+  employerId: number,
+): Promise<{ message: string }> {
+  const job = await this.jobRepository.findOne({
+    where: { id: jobId },
+    relations: {
+      employer: true,
+    },
+  });
+
+  if (!job) {
+    throw new NotFoundException('Job not found');
   }
+
+  if (job.employer.id !== employerId) {
+    throw new ForbiddenException(
+      'You can only delete your own jobs',
+    );
+  }
+
+  await this.jobRepository.remove(job);
+
+  return {
+    message: 'Job deleted successfully',
+  };
+}
 }

@@ -6,13 +6,17 @@ import * as bcrypt from 'bcrypt';
 import { Employer } from './entities/employer.entity';
 import { CreateEmployerDto } from './dto/create-employer.dto';
 import { UpdateEmployerDto } from './dto/update-employer.dto';
+import { Job } from '../job/entities/job.entity';
 
 @Injectable()
 export class EmployerService {
-  constructor(
-    @InjectRepository(Employer)
-    private readonly employerRepository: Repository<Employer>,
-  ) {}
+ constructor(
+  @InjectRepository(Employer)
+  private readonly employerRepository: Repository<Employer>,
+
+  @InjectRepository(Job)
+  private readonly jobRepository: Repository<Job>,
+) {}
 
   // Create Employer
  async create(createEmployerDto: CreateEmployerDto): Promise<Employer> {
@@ -38,6 +42,27 @@ export class EmployerService {
     where: { email },
   });
 }
+
+// Get Logged-in Employer Profile
+async getProfile(id: number): Promise<Employer | null> {
+  return await this.employerRepository.findOne({
+    where: { id },
+    relations: {
+      jobs: true,
+    },
+  });
+}
+
+// Update Logged-in Employer Profile.....................
+async updateProfile(
+  id: number,
+  updateEmployerDto: UpdateEmployerDto,
+): Promise<Employer | null> {
+  await this.employerRepository.update(id, updateEmployerDto);
+
+  return this.getProfile(id);
+}
+
 
 //login medthod 
 async login(email: string, password: string) {
@@ -104,5 +129,20 @@ async login(email: string, password: string) {
   async remove(id: number): Promise<void> {
     await this.employerRepository.delete(id);
   }
+
+  // Get Jobs of Logged-in Employer888888888888888888888888
+async getMyJobs(employerId: number): Promise<Job[]> {
+  return await this.jobRepository.find({
+    where: {
+      employer: {
+        id: employerId,
+      },
+    },
+    relations: {
+      employer: true,
+      applications: true,
+    },
+  });
+}
  
 }

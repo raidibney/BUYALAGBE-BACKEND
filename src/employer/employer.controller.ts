@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Patch,
+   Req,
   Param,
   Delete,
   ParseIntPipe,
@@ -15,6 +16,7 @@ import { UpdateEmployerDto } from './dto/update-employer.dto';
 import { LoginEmployerDto } from './dto/login-employer.dto';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
 @Controller('employer')
 export class EmployerController {
   constructor(private readonly employerService: EmployerService) {}
@@ -33,6 +35,33 @@ login(@Body() loginEmployerDto: LoginEmployerDto) {
     loginEmployerDto.password,
   );
 }
+// Get Logged-in Employer Profile...................
+@UseGuards(JwtAuthGuard)
+@Get('profile')
+getProfile(@Req() req) {
+  return this.employerService.getProfile(req.user.id);
+}
+
+// Update Logged-in Employer Profile..................
+@UseGuards(JwtAuthGuard)
+@Patch('profile')
+updateProfile(
+  @Req() req,
+  @Body() updateEmployerDto: UpdateEmployerDto,
+) {
+  return this.employerService.updateProfile(
+    req.user.id,
+    updateEmployerDto,
+  );
+}
+
+// Get Logged-in Employer Jobs....................
+@UseGuards(JwtAuthGuard)
+@Get('my-jobs')
+getMyJobs(@Req() req) {
+  return this.employerService.getMyJobs(req.user.id);
+}
+
 
   // Get All Employers
   @UseGuards(JwtAuthGuard)
