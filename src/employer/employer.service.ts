@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -7,6 +11,7 @@ import { Employer } from './entities/employer.entity';
 import { CreateEmployerDto } from './dto/create-employer.dto';
 import { UpdateEmployerDto } from './dto/update-employer.dto';
 import { Job } from '../job/entities/job.entity';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class EmployerService {
@@ -62,7 +67,43 @@ async updateProfile(
 
   return this.getProfile(id);
 }
+// Change Employer Password.............................
+async changePassword(
+  employerId: number,
+  changePasswordDto: ChangePasswordDto,
+): Promise<{ message: string }> {
+  const employer = await this.employerRepository.findOne({
+    where: { id: employerId },
+  });
 
+  if (!employer) {
+    throw new NotFoundException('Employer not found');
+  }
+
+  // Check current password
+  const isPasswordCorrect = await bcrypt.compare(
+    changePasswordDto.currentPassword,
+    employer.password,
+  );
+
+  if (!isPasswordCorrect) {
+    throw new BadRequestException('Current password is incorrect');
+  }
+
+  // Hash new password
+  const hashedPassword = await bcrypt.hash(
+    changePasswordDto.newPassword,
+    10,
+  );
+
+  employer.password = hashedPassword;
+
+  await this.employerRepository.save(employer);
+
+  return {
+    message: 'Password changed successfully',
+  };
+}
 
 //login medthod 
 async login(email: string, password: string) {
@@ -144,5 +185,35 @@ async getMyJobs(employerId: number): Promise<Job[]> {
     },
   });
 }
- 
+
+//get employeeer dashboard data .......................
+ async getDashboard(employerId: number) {
+  const employer = await this.employerRepository.findOne({
+    where: { id: employerId },
+    relations: {
+      jobs: true,
+    },
+  });
+
+  if (!employer) {
+    throw new Error('Employer not found');
+  }
+
+  const totalJobs = employer.jobs.length;
+
+  const openJobs = employer.jobs.filter(
+    (job) => job.status === 'Open',
+  ).length;
+
+  const closedJobs = employer.jobs.filter(
+    (job) => job.status === 'Closed',
+  ).length;
+
+  return {
+    employer: employer.name,
+    totalJobs,
+    openJobs,
+    closedJobs,
+  };
+}
 }

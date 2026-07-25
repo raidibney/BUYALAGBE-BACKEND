@@ -16,6 +16,7 @@ import { UpdateEmployerDto } from './dto/update-employer.dto';
 import { LoginEmployerDto } from './dto/login-employer.dto';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Controller('employer')
 export class EmployerController {
@@ -54,14 +55,30 @@ updateProfile(
     updateEmployerDto,
   );
 }
-
+// Change Password.......................
+@UseGuards(JwtAuthGuard)
+@Patch('change-password')
+changePassword(
+  @Req() req,
+  @Body() changePasswordDto: ChangePasswordDto,
+) {
+  return this.employerService.changePassword(
+    req.user.id,
+    changePasswordDto,
+  );
+}
 // Get Logged-in Employer Jobs....................
 @UseGuards(JwtAuthGuard)
 @Get('my-jobs')
 getMyJobs(@Req() req) {
   return this.employerService.getMyJobs(req.user.id);
 }
-
+//dashboardd employeee----------------
+@UseGuards(JwtAuthGuard)
+@Get('dashboard')
+getDashboard(@Req() req) {
+  return this.employerService.getDashboard(req.user.id);
+}
 
   // Get All Employers
   @UseGuards(JwtAuthGuard)

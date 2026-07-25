@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 
 import { Job } from '../../job/entities/job.entity';
+import { Exclude } from 'class-transformer';
 
 @Entity('employers')
 export class Employer {
@@ -30,7 +31,8 @@ export class Employer {
   address: string;
 
   @Column()
-  password: string;
+@Exclude()
+password: string;
 
   @Column({ nullable: true })
   profileImage: string;
